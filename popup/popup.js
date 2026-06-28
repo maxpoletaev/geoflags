@@ -168,7 +168,7 @@ function render({ snapshot, main, dbReady }) {
           <span class="domain-name" title="${row.hostname}">${row.hostname}</span>
         </div>
       </td>
-      <td class="cell-ip">${row.ip || "cached"}</td>
+      <td class="cell-ip">${row.ip || (row.fromCache ? "cached" : "—")}</td>
       <td class="cell-reqs">${row.count}</td>
     `;
 
