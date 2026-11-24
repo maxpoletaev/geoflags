@@ -40,6 +40,9 @@ body {
 }
 
 #header-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   color: #888;
   margin-top: 2px;
@@ -129,7 +132,7 @@ body {
 }
 
 #domain-table thead th {
-  padding: 6px 14px;
+  padding: 6px 8px;
   text-align: left;
   font-size: 11px;
   text-transform: uppercase;
@@ -139,21 +142,27 @@ body {
   background: #f5f6f8;
 }
 
+#domain-table th:first-child,
+#domain-table td:first-child {
+  padding-left: 14px;
+}
+
 #domain-table th:last-child,
 #domain-table td:last-child {
+  padding-right: 14px;
   text-align: right;
 }
 
 #domain-table thead th:nth-child(1) {
-  width: 50%;
+  width: 48%;
 }
 
 #domain-table thead th:nth-child(2) {
-  width: 35%;
+  width: 40%;
 }
 
 #domain-table thead th:nth-child(3) {
-  width: 15%;
+  width: 12%;
 }
 
 #domain-table tbody tr {
@@ -168,7 +177,7 @@ body {
 }
 
 #domain-table td {
-  padding: 7px 14px;
+  padding: 7px 8px;
   vertical-align: middle;
   overflow: hidden;
 }
@@ -197,10 +206,31 @@ body {
   text-overflow: ellipsis;
 }
 
+.cdn-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #eef2f8;
+  color: #457b9d;
+}
+
 .cell-ip {
   color: #888;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.cell-ip-inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ip-text {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

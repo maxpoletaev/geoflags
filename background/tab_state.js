@@ -23,7 +23,11 @@ function upsertDomain(tabId, hostname, info) {
     const wasMainFrame = existing.isMainFrame;
     existing.count += 1;
     if (!existing.countryCode && info.countryCode) {
+      const prevCdn = existing.cdn;
       Object.assign(existing, info);
+      if (!existing.cdn && prevCdn) existing.cdn = prevCdn;
+    } else if (!existing.cdn && info.cdn) {
+      existing.cdn = info.cdn;
     }
     if (wasMainFrame) existing.isMainFrame = true;
   } else {

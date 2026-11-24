@@ -16,6 +16,7 @@
       "background/settings.js",
       "background/geo_cache.js",
       "background/tab_state.js",
+      "background/cdn.js",
       "background/background.js"
     ],
     "persistent": true

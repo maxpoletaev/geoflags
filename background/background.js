@@ -22,20 +22,27 @@ browser.webRequest.onResponseStarted.addListener(
 
     const isMainFrame = type === "main_frame";
     const geoInfo = ip ? (lookup(ip) || {}) : {};
+    const headerCdn = detectCDN(details.responseHeaders);
+
+    // Fall back to cache when IP (or CDN header) is missing.
+    const cached = getCachedGeo(hostname);
+    const cdn = headerCdn || cached?.cdn || null;
 
     // Persist geo when we have a real IP so future null-IP requests can use it.
     if (ip && geoInfo.countryCode) {
-      setCachedGeo(hostname, { ip, countryCode: geoInfo.countryCode, country: geoInfo.country });
+      setCachedGeo(hostname, { ip, countryCode: geoInfo.countryCode, country: geoInfo.country, cdn });
+    } else if (cached && headerCdn && cached.cdn !== headerCdn) {
+      setCachedGeo(hostname, { ...cached, cdn: headerCdn });
     }
 
-    // Fall back to cache when IP is missing.
-    const cached = !ip ? getCachedGeo(hostname) : null;
+    const fallback = !ip ? cached : null;
 
     upsertDomain(tabId, hostname, {
-      ip: ip || cached?.ip || null,
-      countryCode: geoInfo.countryCode || cached?.countryCode || null,
-      country: geoInfo.country || cached?.country || null,
-      fromCache: !ip && !!cached,
+      ip: ip || fallback?.ip || null,
+      countryCode: geoInfo.countryCode || fallback?.countryCode || null,
+      country: geoInfo.country || fallback?.country || null,
+      fromCache: !ip && !!fallback,
+      cdn,
       asn: null,
       org: null,
       isMainFrame,
@@ -46,7 +53,8 @@ browser.webRequest.onResponseStarted.addListener(
       updateToolbarIcon(tabId);
     }
   },
-  { urls: ["http://*/*", "https://*/*"] }
+  { urls: ["http://*/*", "https://*/*"] },
+  ["responseHeaders"]
 );
 
 browser.webNavigation.onCommitted.addListener((details) => {
@@ -63,6 +71,7 @@ browser.webNavigation.onCommitted.addListener((details) => {
         ip: cached?.ip || null,
         countryCode: cached?.countryCode || null,
         country: cached?.country || null,
+        cdn: cached?.cdn || null,
         fromCache: !!cached,
         isMainFrame: true,
       });
@@ -83,10 +92,10 @@ browser.tabs.onActivated.addListener(({ tabId }) => {
 function updateToolbarIcon(tabId) {
   const main = getMainDomain(tabId);
   if (main && main.countryCode) {
-    browser.browserAction.setTitle({
-      tabId,
-      title: `${main.ip || ""} · ${main.country || main.countryCode}`,
-    });
+    const title = [main.ip, main.country || main.countryCode, main.cdn ? `CDN: ${main.cdn}` : null]
+      .filter(Boolean)
+      .join(" · ");
+    browser.browserAction.setTitle({ tabId, title });
     setFlagIcon(tabId, main.countryCode.toLowerCase());
   } else {
     browser.browserAction.setTitle({ tabId, title: "Geo Flags - No Data" });

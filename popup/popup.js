@@ -98,6 +98,12 @@ function render({ snapshot, main, dbReady }) {
     if (main.country) parts.push(main.country);
     if (main.ip) parts.push(main.ip);
     headerDetail.textContent = parts.join(" · ");
+    if (main.cdn) {
+      const badge = document.createElement("span");
+      badge.className = "cdn-badge";
+      badge.textContent = `CDN: ${main.cdn}`;
+      headerDetail.appendChild(badge);
+    }
   } else {
     headerHostname.textContent = "No data";
     headerDetail.textContent = "";
@@ -161,6 +167,11 @@ function render({ snapshot, main, dbReady }) {
     tr.dataset.country = countryLabel;
     const color = colorMap[countryLabel] || "#888";
 
+    const cdnHtml = row.cdn
+      ? `<span class="cdn-badge" title="CDN: ${row.cdn}">CDN</span>`
+      : "";
+    const ipText = row.ip || (row.fromCache ? "cached" : "—");
+
     tr.innerHTML = `
       <td style="border-left: 3px solid ${color}">
         <div class="cell-domain">
@@ -168,7 +179,12 @@ function render({ snapshot, main, dbReady }) {
           <span class="domain-name" title="${row.hostname}">${row.hostname}</span>
         </div>
       </td>
-      <td class="cell-ip">${row.ip || (row.fromCache ? "cached" : "—")}</td>
+      <td class="cell-ip">
+        <div class="cell-ip-inner">
+          <span class="ip-text" title="${ipText}">${ipText}</span>
+          ${cdnHtml}
+        </div>
+      </td>
       <td class="cell-reqs">${row.count}</td>
     `;
 
