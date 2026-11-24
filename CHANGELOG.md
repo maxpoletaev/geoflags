@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0 (2026-11-24)
+
+- Add a badge for domains served through a CDN (e.g. Cloudflare, Fastly)
+
 ## v1.1.0 (2026-06-29)
 
 - Fix: handle unknown/local IPs gracefully
