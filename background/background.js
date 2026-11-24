@@ -96,10 +96,10 @@ function updateToolbarIcon(tabId) {
       .filter(Boolean)
       .join(" · ");
     browser.browserAction.setTitle({ tabId, title });
-    setFlagIcon(tabId, main.countryCode.toLowerCase());
+    setFlagIcon(tabId, main.countryCode.toLowerCase(), !!main.cdn);
   } else {
     browser.browserAction.setTitle({ tabId, title: "Geo Flags - No Data" });
-    setFlagIcon(tabId, null);
+    setFlagIcon(tabId, null, false);
   }
 }
 
@@ -111,10 +111,10 @@ function renderIconCanvas(size, drawFn) {
   return ctx.getImageData(0, 0, size, size);
 }
 
-const iconImageCache = new Map(); // cc | "?" -> { 32, 64 } imageData
+const iconImageCache = new Map(); // cc[:cdn] | "?" -> { 32, 64 } imageData
 const tabIconKey = new Map(); // tabId -> last icon key applied
 
-async function buildIconImageData(cc) {
+async function buildIconImageData(cc, isCdn) {
   if (cc) {
     const url = browser.runtime.getURL(`flags/${cc}.png`);
     const bitmap = await createImageBitmap(await (await fetch(url)).blob());
@@ -123,9 +123,22 @@ async function buildIconImageData(cc) {
       const w = bitmap.width * scale;
       const h = bitmap.height * scale;
       ctx.drawImage(bitmap, (size - w) / 2, (size - h) / 2, w, h);
+      if (isCdn) {
+        const r = size * 0.22;
+        const pad = size * 0.00;
+        const cx = size - r - pad;
+        const cy = size - r - pad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = "#4a90d9";
+        ctx.fill();
+        ctx.lineWidth = size * 0.06;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      }
     };
-    return { 
-      32: renderIconCanvas(32, draw), 
+    return {
+      32: renderIconCanvas(32, draw),
       64: renderIconCanvas(64, draw)
     };
   }
@@ -136,20 +149,20 @@ async function buildIconImageData(cc) {
     ctx.fillStyle = "#888";
     ctx.fillText("?", size / 2, size / 2);
   };
-  return { 
-    32: renderIconCanvas(32, draw), 
+  return {
+    32: renderIconCanvas(32, draw),
     64: renderIconCanvas(64, draw)
   };
 }
 
-async function setFlagIcon(tabId, cc) {
-  const key = cc || "?";
+async function setFlagIcon(tabId, cc, isCdn) {
+  const key = cc ? (isCdn ? `${cc}:cdn` : cc) : "?";
   if (tabIconKey.get(tabId) === key) return;
   tabIconKey.set(tabId, key);
   try {
     let imageData = iconImageCache.get(key);
     if (!imageData) {
-      imageData = await buildIconImageData(cc);
+      imageData = await buildIconImageData(cc, isCdn);
       iconImageCache.set(key, imageData);
     }
     if (tabIconKey.get(tabId) !== key) return;
