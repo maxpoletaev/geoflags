@@ -54,7 +54,7 @@ body {
   background: none;
   border: none;
   color: #aaa;
-  font-size: 20px;
+  font-size: 24px;
   cursor: pointer;
   padding: 2px 4px;
   border-radius: 4px;
@@ -254,6 +254,16 @@ body {
   background: #fffbe6;
   color: #8a6a00;
   border-top: 1px solid #ffe58f;
+}
+
+#db-warning a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+#db-warning a:hover {
+  opacity: 0.8;
 }
 
 .hidden {

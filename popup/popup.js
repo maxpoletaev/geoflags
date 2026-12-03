@@ -210,4 +210,9 @@ document.getElementById("settings-btn").addEventListener("click", () => {
   browser.runtime.openOptionsPage();
 });
 
+document.getElementById("db-warning-link").addEventListener("click", (e) => {
+  e.preventDefault();
+  browser.runtime.openOptionsPage();
+});
+
 init().catch(console.error);
