@@ -183,7 +183,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === "FETCH_DB") {
-    fetchAndBuildDB().then((result) => sendResponse(result));
+    fetchAndBuildDB(msg.settings).then((result) => sendResponse(result));
     return true;
   }
 

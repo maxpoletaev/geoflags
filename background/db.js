@@ -128,8 +128,8 @@ class MMDBReader {
     }
     if (rs === 28) {
       if (bit === 0)
-        return (this.buf[off] << 20) | (this.buf[off + 1] << 12) | (this.buf[off + 2] << 4) | (this.buf[off + 3] >> 4);
-      return ((this.buf[off + 3] & 0x0f) << 24) | (this.buf[off + 4] << 16) | (this.buf[off + 5] << 8) | this.buf[off + 6];
+        return (((this.buf[off + 3] & 0xf0) << 20) | (this.buf[off] << 16) | (this.buf[off + 1] << 8) | this.buf[off + 2]) >>> 0;
+      return (((this.buf[off + 3] & 0x0f) << 24) | (this.buf[off + 4] << 16) | (this.buf[off + 5] << 8) | this.buf[off + 6]) >>> 0;
     }
     // rs === 32
     if (bit === 0) return this.view.getUint32(off, false);
@@ -295,22 +295,49 @@ function expandIPv6(addr) {
 
 let downloadInProgress = false;
 
-async function fetchAndBuildDB() {
+async function maybeDecompressGzip(buffer) {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return await new Response(stream).arrayBuffer();
+  }
+  return buffer;
+}
+
+async function fetchFirstAvailable(urls) {
+  let lastError = null;
+  for (const url of urls) {
+    console.log("[geoflags] Fetching MMDB from", url);
+    const resp = await fetch(url);
+    if (resp.ok) {
+      return await resp.arrayBuffer();
+    }
+    lastError = new Error(`HTTP ${resp.status}`);
+    if (resp.status !== 404) {
+      throw lastError;
+    }
+  }
+  throw lastError || new Error("Download failed");
+}
+
+async function fetchAndBuildDB(settingsOverride) {
   if (downloadInProgress) return { ok: false, error: "Already in progress" };
   downloadInProgress = true;
   try {
-    const url = (await getSettings()).url;
-    if (!url) throw new Error("No URL configured - open Settings to set one.");
+    const current = await getSettings();
+    const effective = settingsOverride ? { ...current, ...settingsOverride } : current;
+    const urls = resolveProviderUrls(effective);
+    if (urls.length === 0) throw new Error("No URL configured - open Settings to set one.");
 
-    console.log("[geoflags] Fetching MMDB from", url);
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-
-    const buffer = await resp.arrayBuffer();
+    const rawBuffer = await fetchFirstAvailable(urls);
+    const buffer = await maybeDecompressGzip(rawBuffer);
     const reader = new MMDBReader(buffer); // validates format
 
     mmdbReader = reader;
     await saveDB(buffer);
+    if (settingsOverride) {
+      await saveSettings(settingsOverride);
+    }
     await browser.storage.local.set({ dbLastFetch: Date.now() });
     console.log(`[geoflags] MMDB ready: ${reader.nodeCount} nodes, IPv${reader.ipVersion}`);
     return { ok: true, nodeCount: reader.nodeCount };
@@ -327,10 +354,25 @@ function lookup(ip) {
   try {
     const record = mmdbReader.lookup(ip);
     if (!record || typeof record !== "object") return null;
-    return {
-      countryCode: record.country_code || record.iso_code || null,
-      country: record.country_name || null,
-    };
+
+    const countryObj =
+      (record.country && typeof record.country === "object" ? record.country : null) ||
+      (record.registered_country && typeof record.registered_country === "object" ? record.registered_country : null);
+
+    const countryCode =
+      record.country_code ||
+      record.iso_code ||
+      (typeof record.country === "string" ? record.country : null) ||
+      countryObj?.iso_code ||
+      null;
+
+    const country =
+      record.country_name ||
+      countryObj?.names?.en ||
+      countryObj?.name ||
+      null;
+
+    return { countryCode, country };
   } catch (e) {
     console.error("[geoflags] lookup error for", ip, e);
     return null;

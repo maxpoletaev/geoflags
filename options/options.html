@@ -13,9 +13,14 @@
       <h2>IP Database</h2>
 
       <div class="field">
+        <label for="provider">Provider</label>
+        <select id="provider"></select>
+      </div>
+
+      <div class="field hidden" id="custom-url-field">
         <label for="url">Database URL</label>
-        <input type="url" id="url" spellcheck="false" />
-        <p class="hint">Direct URL to an MMDB file.</p>
+        <input type="url" id="url" placeholder="https://example.com/country.mmdb" spellcheck="false" />
+        <p class="hint">Direct URL to an .mmdb or .mmdb.gz file.</p>
       </div>
 
       <div class="actions">
@@ -41,7 +46,7 @@
 
       <div id="db-missing" class="hidden">
         <span class="dot dot-missing"></span>
-        IP database is not loaded. Please provide a valid URL and click "Update".
+        IP database is not loaded. Select a provider and click "Update".
       </div>
     </section>
 
