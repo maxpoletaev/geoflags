@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Geo Flags",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Shows server location info for every domain a webpage contacts",
   "permissions": [
     "webRequest",

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.1 (2026-12-03)
+
+- Fix the clipped CDN dot outline on the toolbar flag icon
+
 ## v1.2.0 (2026-11-24)
 
 - Add a badge for domains served through a CDN (e.g. Cloudflare, Fastly)

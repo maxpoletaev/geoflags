@@ -125,14 +125,15 @@ async function buildIconImageData(cc, isCdn) {
       ctx.drawImage(bitmap, (size - w) / 2, (size - h) / 2, w, h);
       if (isCdn) {
         const r = size * 0.22;
-        const pad = size * 0.00;
-        const cx = size - r - pad;
-        const cy = size - r - pad;
+        const lineWidth = size * 0.06;
+        // The stroke extends half its width past the circle.
+        const pad = lineWidth / 2 + size * 0.03;
+        const center = size - r - pad;
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.arc(center, center, r, 0, Math.PI * 2);
         ctx.fillStyle = "#4a90d9";
         ctx.fill();
-        ctx.lineWidth = size * 0.06;
+        ctx.lineWidth = lineWidth;
         ctx.strokeStyle = "#ffffff";
         ctx.stroke();
       }
