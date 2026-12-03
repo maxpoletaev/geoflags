@@ -1,6 +1,7 @@
 const providerEl = document.getElementById("provider");
 const customUrlField = document.getElementById("custom-url-field");
 const urlEl = document.getElementById("url");
+const refreshEl = document.getElementById("refresh-interval");
 const fetchBtn = document.getElementById("fetch-btn");
 const fetchResult = document.getElementById("fetch-result");
 const dbStatus = document.getElementById("db-status");
@@ -23,6 +24,16 @@ function populateProviders() {
   }
 }
 
+function populateRefreshIntervals() {
+  refreshEl.innerHTML = "";
+  for (const r of REFRESH_INTERVALS) {
+    const opt = document.createElement("option");
+    opt.value = r.id;
+    opt.textContent = r.label;
+    refreshEl.appendChild(opt);
+  }
+}
+
 function updateProviderUI() {
   const isCustom = providerEl.value === "custom";
   customUrlField.classList.toggle("hidden", !isCustom);
@@ -30,13 +41,23 @@ function updateProviderUI() {
 
 async function loadSettings() {
   populateProviders();
+  populateRefreshIntervals();
   const s = await getSettings();
   providerEl.value = getProviderById(s.provider) ? s.provider : DEFAULT_SETTINGS.provider;
   urlEl.value = s.url || "";
+  refreshEl.value = getRefreshIntervalById(s.refreshInterval)
+    ? s.refreshInterval
+    : DEFAULT_SETTINGS.refreshInterval;
   updateProviderUI();
 }
 
 providerEl.addEventListener("change", updateProviderUI);
+
+refreshEl.addEventListener("change", async () => {
+  await saveSettings({ refreshInterval: refreshEl.value });
+  await browser.runtime.sendMessage({ type: "UPDATE_REFRESH_SCHEDULE" });
+  await loadDBStatus();
+});
 
 async function loadDBStatus() {
   const resp = await browser.runtime.sendMessage({ type: "GET_DB_STATUS" });

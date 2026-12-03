@@ -35,13 +35,25 @@ const DB_PROVIDERS = [
   },
 ];
 
+const REFRESH_INTERVALS = [
+  { id: "off", label: "Off", ms: 0 },
+  { id: "daily", label: "Daily", ms: 24 * 60 * 60 * 1000 },
+  { id: "weekly", label: "Weekly", ms: 7 * 24 * 60 * 60 * 1000 },
+  { id: "monthly", label: "Monthly", ms: 30 * 24 * 60 * 60 * 1000 },
+];
+
 const DEFAULT_SETTINGS = {
   provider: "iplocate",
   url: "",
+  refreshInterval: "off",
 };
 
 function getProviderById(id) {
   return DB_PROVIDERS.find((p) => p.id === id) || null;
+}
+
+function getRefreshIntervalById(id) {
+  return REFRESH_INTERVALS.find((r) => r.id === id) || null;
 }
 
 function resolveProviderUrls(settings) {

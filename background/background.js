@@ -1,9 +1,45 @@
+const REFRESH_ALARM = "db-auto-refresh";
+
+async function syncRefreshAlarm() {
+  const { refreshInterval } = await getSettings();
+  const interval = getRefreshIntervalById(refreshInterval);
+  await browser.alarms.clear(REFRESH_ALARM);
+  if (interval && interval.ms > 0) {
+    browser.alarms.create(REFRESH_ALARM, { periodInMinutes: 60 });
+  }
+}
+
+async function maybeAutoRefreshDB() {
+  if (!isDBReady()) return;
+  const { refreshInterval } = await getSettings();
+  const interval = getRefreshIntervalById(refreshInterval);
+  if (!interval || interval.ms <= 0) return;
+
+  const { dbLastFetch } = await browser.storage.local.get("dbLastFetch");
+  if (!dbLastFetch || Date.now() - dbLastFetch >= interval.ms) {
+    console.log(`[geoflags] Auto-refreshing DB (${interval.id})`);
+    await fetchAndBuildDB();
+  }
+}
+
+async function initBackground() {
+  await Promise.all([initDB(), loadDomainCache()]);
+  await syncRefreshAlarm();
+  await maybeAutoRefreshDB();
+}
+
 browser.runtime.onInstalled.addListener(() => {
-  Promise.all([initDB(), loadDomainCache()]);
+  initBackground();
 });
 
 browser.runtime.onStartup.addListener(() => {
-  Promise.all([initDB(), loadDomainCache()]);
+  initBackground();
+});
+
+browser.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === REFRESH_ALARM) {
+    maybeAutoRefreshDB();
+  }
 });
 
 browser.webRequest.onResponseStarted.addListener(
@@ -184,6 +220,13 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === "FETCH_DB") {
     fetchAndBuildDB(msg.settings).then((result) => sendResponse(result));
+    return true;
+  }
+
+  if (msg.type === "UPDATE_REFRESH_SCHEDULE") {
+    syncRefreshAlarm()
+      .then(() => maybeAutoRefreshDB())
+      .then(() => sendResponse({ ok: true }));
     return true;
   }
 

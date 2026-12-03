@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.0 (2026-12-04)
+
+- Add MMDB provider dropdown (IPLocate, DB-IP Lite, IP66, and Custom URL) with `.mmdb.gz` support
+- Add periodic background database refreshes (Off, Daily, Weekly, Monthly)
+- Fix 28-bit record decoding in the MMDB reader
+
 ## v1.2.1 (2026-12-03)
 
 - Fix the clipped CDN dot outline on the toolbar flag icon
