@@ -14,12 +14,14 @@ FILES=(
   popup
   options
   flags
+  icons
 )
 
 rm -f "$OUT"
 
 zip -r -q "$OUT" "${FILES[@]}" \
   -x '*.DS_Store' \
-  -x '__MACOSX/*'
+  -x '__MACOSX/*' \
+  -x 'icons/*.svg'
 
 echo "Created $OUT ($(du -h "$OUT" | cut -f1))"

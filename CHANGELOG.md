@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.1 (2026-12-05)
+
+- Add an extension icon: a gray flag with a question mark
+- Use the new icon on the toolbar when a page has no location data
+
 ## v1.3.0 (2026-12-04)
 
 - Add MMDB provider dropdown (IPLocate, DB-IP Lite, IP66, and Custom URL) with `.mmdb.gz` support

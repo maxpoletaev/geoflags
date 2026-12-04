@@ -147,44 +147,31 @@ function renderIconCanvas(size, drawFn) {
   return ctx.getImageData(0, 0, size, size);
 }
 
-const iconImageCache = new Map(); // cc[:cdn] | "?" -> { 32, 64 } imageData
+const iconImageCache = new Map(); // cc[:cdn] -> { 32, 64 } imageData
 const tabIconKey = new Map(); // tabId -> last icon key applied
 
 async function buildIconImageData(cc, isCdn) {
-  if (cc) {
-    const url = browser.runtime.getURL(`flags/${cc}.png`);
-    const bitmap = await createImageBitmap(await (await fetch(url)).blob());
-    const draw = (ctx, size) => {
-      const scale = Math.min(size / bitmap.width, size / bitmap.height);
-      const w = bitmap.width * scale;
-      const h = bitmap.height * scale;
-      ctx.drawImage(bitmap, (size - w) / 2, (size - h) / 2, w, h);
-      if (isCdn) {
-        const r = size * 0.22;
-        const lineWidth = size * 0.06;
-        // The stroke extends half its width past the circle.
-        const pad = lineWidth / 2 + size * 0.03;
-        const center = size - r - pad;
-        ctx.beginPath();
-        ctx.arc(center, center, r, 0, Math.PI * 2);
-        ctx.fillStyle = "#4a90d9";
-        ctx.fill();
-        ctx.lineWidth = lineWidth;
-        ctx.strokeStyle = "#ffffff";
-        ctx.stroke();
-      }
-    };
-    return {
-      32: renderIconCanvas(32, draw),
-      64: renderIconCanvas(64, draw)
-    };
-  }
+  const url = browser.runtime.getURL(`flags/${cc}.png`);
+  const bitmap = await createImageBitmap(await (await fetch(url)).blob());
   const draw = (ctx, size) => {
-    ctx.font = `bold ${Math.round(size * 0.75)}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#888";
-    ctx.fillText("?", size / 2, size / 2);
+    const scale = Math.min(size / bitmap.width, size / bitmap.height);
+    const w = bitmap.width * scale;
+    const h = bitmap.height * scale;
+    ctx.drawImage(bitmap, (size - w) / 2, (size - h) / 2, w, h);
+    if (isCdn) {
+      const r = size * 0.22;
+      const lineWidth = size * 0.06;
+      // The stroke extends half its width past the circle.
+      const pad = lineWidth / 2 + size * 0.03;
+      const center = size - r - pad;
+      ctx.beginPath();
+      ctx.arc(center, center, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#4a90d9";
+      ctx.fill();
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    }
   };
   return {
     32: renderIconCanvas(32, draw),
@@ -197,6 +184,14 @@ async function setFlagIcon(tabId, cc, isCdn) {
   if (tabIconKey.get(tabId) === key) return;
   tabIconKey.set(tabId, key);
   try {
+    if (!cc) {
+      // No data: fall back to the default (unknown flag) icon.
+      browser.browserAction.setIcon({
+        tabId,
+        path: { 16: "icons/icon-16.png", 32: "icons/icon-32.png" }
+      });
+      return;
+    }
     let imageData = iconImageCache.get(key);
     if (!imageData) {
       imageData = await buildIconImageData(cc, isCdn);
